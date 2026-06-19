@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>FemCare | History</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- PDF Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+
+
+<style>
+body{
+    background:#0b1220;
+    color:#fff;
+    font-family:Segoe UI;
+}
+
+.main{
+    margin-left:280px;
+    padding:30px;
+    width:calc(100% - 280px);
+    min-height:100vh;
+}
+
+.card-dark{
+    background:#131c31;
+    border-radius:16px;
+    padding:20px;
+    box-shadow:0 0 20px rgba(0,0,0,0.3);
+}
+
+.header-box{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+}
+.sidebar{
+    position:fixed;
+    top:0;
+    left:0;
+    width:260px;
+    height:100vh;
+    background:#09111f;
+    overflow-y:auto;
+    z-index:1000;
+}
+
+.logo{
+    padding:25px;
+    font-size:1.3rem;
+    font-weight:700;
+    color:#00d4ff;
+    border-bottom:1px solid rgba(255,255,255,0.05);
+}
+
+.sidebar a{
+    display:block;
+    padding:15px 25px;
+    color:#cbd5e1;
+    text-decoration:none;
+    transition:.3s;
+}
+
+
+.sidebar a:hover{
+    background:rgba(0,212,255,.08);
+    color:#00d4ff;
+}
+
+.sidebar a.active{
+    background:rgba(0,212,255,.12);
+    color:#00d4ff;
+    border-left:4px solid #00d4ff;
+}
+*{
+    box-sizing:border-box;
+}
+
+@media (max-width:768px){
+
+    .sidebar{
+        position:relative;
+        width:100%;
+        height:auto;
+    }
+
+    .main{
+        margin-left:0;
+        width:100%;
+        padding:20px;
+    }
+
+    .header-box{
+        flex-direction:column;
+        align-items:flex-start;
+        gap:15px;
+    }
+}
+
+/* MOBILE */
+@media(max-width:768px){
+
+    .sidebar{
+        width:100%;
+        height:auto;
+        position:relative;
+    }
+
+    .main{
+        margin-left:0;
+        padding:20px;
+    }
+}
+
+.btn-tech{
+    background:#00d4ff;
+    border:none;
+    color:#000;
+    font-weight:600;
+}
+.kpi{
+    background:#131c31;
+    padding:15px;
+    border-radius:12px;
+    text-align:center;
+}
+
+.kpi h3{
+    color:#00d4ff;
+}
+
+.table{
+    color:#fff;
+}
+
+small{
+    color:#9ca7c7;
+}
+</style>
+
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+<div class="sidebar">
+
+    <div class="logo">
+        <i class="bi bi-shield-check"></i>
+        FemCare
+    </div>
+
+    <a href="index.html">
+        <i class="bi bi-house-door me-2"></i>
+        Home
+    </a>
+
+    <a href="dashboard.html">
+        <i class="bi bi-speedometer2 me-2"></i>
+        Dashboard
+    </a>
+
+    <a href="history.html" class="active">
+        <i class="bi bi-clock-history me-2"></i>
+        History
+    </a>
+
+</div>
+<div class="main">
+
+   <div class="header-box">
+
+    <div>
+        <h3 class="mb-0">Weekly History</h3>
+        <small>FemCare system usage overview</small>
+    </div>
+
+    <button id="downloadPdfBtn" class="btn btn-tech btn-sm">
+        <i class="bi bi-download"></i> Download PDF
+    </button>
+
+</div>
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="kpi">
+                <small>Total Visits</small>
+                <h3 id="totalVisits">--</h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="kpi">
+                <small>Active Days</small>
+                <h3 id="activeDays">--</h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="kpi">
+                <small>Peak Day</small>
+                <h3 id="peakDay">--</h3>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card-dark mb-4">
+        <h5>Weekly Usage Trend</h5>
+        <canvas id="weeklyChart"></canvas>
+    </div>
+
+    <div class="card-dark">
+        <h5>Weekly Logs</h5>
+
+        <div class="table-responsive mt-3">
+            <table id="historyTableContainer" class="table table-borderless">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Day</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+<script>
+
+let weeklyChart = null;
+const API_URL = "history.php";
+
+const weekDays = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+];
+
+// =======================
+// SAFE DATE
+// =======================
+function safeDate(dateStr){
+
+    const d = new Date(dateStr);
+
+    return isNaN(d.getTime())
+        ? null
+        : d;
+}
+
+// =======================
+// START OF CURRENT WEEK
+// =======================
+function getWeekStart(){
+
+    const today = new Date();
+
+    const day = today.getDay();
+
+    const diff = today.getDate() - day;
+
+    const start = new Date(today);
+
+    start.setDate(diff);
+
+    start.setHours(0,0,0,0);
+
+    return start;
+}
+
+// =======================
+// LOAD HISTORY
+// =======================
+async function loadHistory(){
+
+    try{
+
+        const res = await fetch(API_URL);
+
+        const data = await res.json();
+
+        if(!Array.isArray(data)) return;
+
+        const weekStart = getWeekStart();
+
+        let weeklyCounts = {
+            Sunday:0,
+            Monday:0,
+            Tuesday:0,
+            Wednesday:0,
+            Thursday:0,
+            Friday:0,
+            Saturday:0
+        };
+
+        const table =
+            document.getElementById("historyTable");
+
+        table.innerHTML = "";
+
+        let activeUsers = new Set();
+
+        const weeklyData = data.filter(item => {
+
+            const date =
+                safeDate(item.created_at);
+
+            return date && date >= weekStart;
+        });
+
+        weeklyData.forEach(item => {
+
+            const date =
+                new Date(item.created_at);
+
+            const dayName =
+                weekDays[date.getDay()];
+
+            const time =
+                date.toLocaleTimeString([],{
+                    hour:'2-digit',
+                    minute:'2-digit'
+                });
+
+            weeklyCounts[dayName]++;
+
+            if(
+                item.user_name &&
+                item.user_name.trim() !== ""
+            ){
+                activeUsers.add(item.user_name);
+            }
+
+            table.innerHTML += `
+                <tr>
+                    <td>${item.user_name || "Unknown"}</td>
+                    <td>${dayName}</td>
+                    <td>${time}</td>
+                </tr>
+            `;
+        });
+
+        // KPI VALUES
+
+        document.getElementById(
+            "totalVisits"
+        ).innerText = weeklyData.length;
+
+        document.getElementById(
+            "activeDays"
+        ).innerText =
+            Object.values(weeklyCounts)
+            .filter(v => v > 0).length;
+
+        let peakDay = "-";
+        let maxVisits = 0;
+
+        Object.keys(weeklyCounts).forEach(day => {
+
+            if(weeklyCounts[day] > maxVisits){
+
+                maxVisits =
+                    weeklyCounts[day];
+
+                peakDay = day;
+            }
+        });
+
+        document.getElementById(
+            "peakDay"
+        ).innerText = peakDay;
+
+        renderChart(weeklyCounts);
+
+    }
+    catch(err){
+
+        console.error(
+            "History Error:",
+            err
+        );
+    }
+}
+
+// =======================
+// CHART
+// =======================
+function renderChart(data){
+
+    const canvas =
+        document.getElementById("weeklyChart");
+
+    if(!canvas) return;
+
+    const ctx =
+        canvas.getContext("2d");
+
+    if(weeklyChart){
+
+        weeklyChart.destroy();
+    }
+
+    weeklyChart = new Chart(ctx, {
+
+        type:"line",
+
+        data:{
+
+            labels:weekDays,
+
+            datasets:[{
+
+                label:"Visits This Week",
+
+                data:weekDays.map(
+                    day => data[day]
+                ),
+
+                borderColor:"#00d4ff",
+
+                backgroundColor:
+                    "rgba(0,212,255,0.2)",
+
+                fill:true,
+
+                tension:0.4
+            }]
+        },
+
+        options:{
+
+            responsive:true,
+
+            plugins:{
+                legend:{
+                    labels:{
+                        color:"#ffffff"
+                    }
+                }
+            },
+
+            scales:{
+                x:{
+                    ticks:{
+                        color:"#ffffff"
+                    }
+                },
+
+                y:{
+                    beginAtZero:true,
+
+                    ticks:{
+                        color:"#ffffff"
+                    }
+                }
+            }
+        }
+    });
+}
+
+// =======================
+// PDF DOWNLOAD
+// =======================
+function initializePdfDownload(){
+
+    const btn =
+        document.getElementById(
+            "downloadPdfBtn"
+        );
+
+    if(!btn) return;
+
+    btn.addEventListener(
+        "click",
+        () => {
+
+            const {
+                jsPDF
+            } = window.jspdf;
+
+            const doc =
+                new jsPDF();
+
+            doc.setFontSize(18);
+
+            doc.text(
+                "FemCare Weekly History Report",
+                14,
+                20
+            );
+
+            doc.setFontSize(11);
+
+            doc.text(
+                "Generated: " +
+                new Date()
+                .toLocaleString(),
+                14,
+                30
+            );
+
+            doc.autoTable({
+
+                html:
+                "#historyTableContainer",
+
+                startY:40,
+
+                theme:"grid"
+            });
+
+            doc.save(
+                "FemCare_Weekly_History.pdf"
+            );
+        }
+    );
+}
+
+// =======================
+// INIT
+// =======================
+window.addEventListener(
+    "DOMContentLoaded",
+    () => {
+
+        loadHistory();
+
+        initializePdfDownload();
+    }
+);
+
+</script>
+
+</body>
+</html>

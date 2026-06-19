@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>FemCare Dashboard</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- Chart.js (MUST load before script) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg: #0b1220;
+            --card: #131c31;
+            --accent: #00d4ff;
+            --text: #ffffff;
+            --muted: #9ca7c7;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+        }
+
+        /* ===================== SIDEBAR ===================== */
+        .sidebar {
+            width: 260px;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            background: #09111f;
+            padding-top: 20px;
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .logo {
+            padding: 25px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .sidebar a {
+            display: block;
+            color: #c8d1e8;
+            text-decoration: none;
+            padding: 14px 25px;
+            transition: 0.3s;
+        }
+
+        .sidebar a:hover {
+            background: rgba(0, 212, 255, .08);
+            color: #00d4ff;
+            border-left: 3px solid #00d4ff;
+        }
+
+        /* ===================== MAIN CONTENT ===================== */
+        .main-content {
+            margin-left: 260px;
+            padding: 30px;
+        }
+
+        /* ===================== CARDS ===================== */
+        .glass-card {
+            background: var(--card);
+            border-radius: 18px;
+            padding: 20px;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .metric-label {
+            color: var(--muted);
+        }
+
+        /* ===================== UI ELEMENTS ===================== */
+        .progress {
+            height: 12px;
+        }
+
+        .status-online {
+            width: 12px;
+            height: 12px;
+            background: #00ff84;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* ===================== TABLE ===================== */
+        .table {
+            color: var(--text);
+        }
+
+        /* ===================== MOBILE TOGGLE ===================== */
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1100;
+            background: #09111f;
+            color: white;
+            border: none;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 20px;
+        }
+
+        /* ===================== MOBILE RESPONSIVE ===================== */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- MOBILE TOGGLE BUTTON -->
+    <button class="menu-toggle" onclick="toggleSidebar()">
+        <i class="bi bi-list"></i>
+    </button>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar">
+
+        <div class="logo">
+            <i class="bi bi-shield-check"></i>
+            FemCare
+        </div>
+
+        <a href="index.html">
+            <i class="bi bi-house-door-fill me-2"></i>
+            Home
+        </a>
+
+        <a href="dashboard.html">
+            <i class="bi bi-speedometer2 me-2"></i>
+            Dashboard
+        </a>
+
+        <a href="history.html">
+            <i class="bi bi-clock-history me-2"></i>
+            History
+        </a>
+
+    </div>
+
+    <!-- MAIN -->
+    <div class="main-content">
+
+        <!-- TOPBAR -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2>
+                    Smart Monitoring Dashboard
+                    <span id="currentDay" class="text-info fs-5 fw-normal"></span>
+                </h2>
+                <small>FemCare Smart Access System</small>
+            </div>
+
+            <div>
+                <span class="status-online"></span>
+                System Online
+            </div>
+        </div>
+
+        <!-- METRICS -->
+        <div class="row g-4">
+
+            <div class="col-lg-3">
+                <div class="glass-card">
+                    <i class="bi bi-people fs-3 text-info"></i>
+                    <div class="metric-value" id="totalVisits">--</div>
+                    <div class="metric-label">Total Visits Today</div>
+                </div>
+            </div>
+
+            <div class="col-lg-3">
+                <div class="glass-card">
+                    <i class="bi bi-box-seam fs-3 text-info"></i>
+                    <div class="metric-value" id="padLevelCard">--</div>
+                    <div class="metric-label">Pad Stock Level</div>
+                </div>
+            </div>
+
+            <div class="col-lg-3">
+                <div class="glass-card">
+                    <i class="bi bi-trash3 fs-3 text-info"></i>
+                    <div class="metric-value" id="binLevelCard">--</div>
+                    <div class="metric-label">Bin Fill Level</div>
+                </div>
+            </div>
+
+            <div class="col-lg-3">
+                <div class="glass-card">
+                    <i class="bi bi-person-badge fs-3 text-info"></i>
+                    <div class="metric-value" id="registeredUsers">--</div>
+                    <div class="metric-label">Registered Users</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- SECOND ROW -->
+        <div class="row g-4 mt-2">
+
+            <div class="col-lg-8">
+                <div class="glass-card">
+
+                    <h5>
+                        Recent Access Logs
+                        <span id="currentDayLabel" class="text-info fs-6 fw-normal"></span>
+                    </h5>
+
+                    <div class="table-responsive">
+                        <table class="table table-borderless">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Visits Today</th>
+                                    <th>Latest Visit</th>
+                                </tr>
+                            </thead>
+                            <tbody id="accessLogsTable">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="glass-card">
+                    <h5>Notifications</h5>
+                    <div id="notificationsContainer"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- THIRD ROW -->
+        <div class="row g-4 mt-2">
+
+            <div class="col-lg-6">
+                <div class="glass-card">
+                    <h5>Pad Stock Level</h5>
+                    <div class="d-flex justify-content-between">
+                        <span>Current Capacity</span>
+                        <span id="padLevelText">--</span>
+                    </div>
+                    <div class="progress mt-2">
+                        <div id="padLevelBar" class="progress-bar bg-info" style="width:0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="glass-card">
+                    <h5>Disposal Bin Level</h5>
+                    <div class="d-flex justify-content-between">
+                        <span>Current Capacity</span>
+                        <span id="binLevelText">--</span>
+                    </div>
+                    <div class="progress mt-2">
+                        <div id="binLevelBar" class="progress-bar bg-warning" style="width:0%"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- CHART -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="glass-card">
+                    <h5>Usage Analytics</h5>
+                    <canvas id="usageChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /.main-content -->
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+
+        // =============================================
+        // CONSTANTS
+        // =============================================
+
+        const API_URL = "server.php";
+
+        const DAY_NAMES = [
+            "Sunday", "Monday", "Tuesday", "Wednesday",
+            "Thursday", "Friday", "Saturday"
+        ];
+
+       // 10 registered users
+const REGISTERED_USERS = [
+    "Mary Wanjiku",
+    "Faith Akinyi",
+    "Sharon Atieno",
+    "Mercy Njeri",
+    "Grace Chebet",
+    "Ann Wambui",
+    "Esther Nyambura",
+    "Linda Achieng",
+    "Joyce Kiptoo",
+    "Brenda Mutheu"
+];
+
+        let usageChart = null;
+        let refreshInterval = null;
+
+        // =============================================
+        // GET CURRENT DAY NAME
+        // =============================================
+        function getDayName() {
+            return DAY_NAMES[new Date().getDay()];
+        }
+
+        // =============================================
+        // FORMAT LATEST VISIT
+        // Example: Monday 08:45 AM
+        // =============================================
+        function formatVisitTime(dateString) {
+            if (!dateString || dateString === "-") return "-";
+
+            const date = new Date(dateString);
+            if (isNaN(date.getTime())) return "-";
+
+            const dayName = DAY_NAMES[date.getDay()];
+            const time = date.toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            return `${dayName} ${time}`;
+        }
+
+        // =============================================
+        // LOAD DASHBOARD DATA
+        // =============================================
+        async function loadDashboardData() {
+            try {
+                const res = await fetch(API_URL);
+
+                if (!res.ok) throw new Error(`Server returned ${res.status}`);
+
+                const data = await res.json();
+
+                if (!Array.isArray(data)) throw new Error("Unexpected data format.");
+
+                // ---- CURRENT DAY ----
+                const dayLabel = getDayName();
+
+                const currentDayEl = document.getElementById("currentDay");
+                if (currentDayEl) currentDayEl.textContent = ` | ${dayLabel}`;
+
+                const currentDayLabelEl = document.getElementById("currentDayLabel");
+                if (currentDayLabelEl) currentDayLabelEl.textContent = ` | ${dayLabel}`;
+
+                // ---- TODAY'S DATE FOR FILTERING ----
+                const todayStr = new Date().toISOString().slice(0, 10);
+
+                // ---- INIT USER STATS ----
+                const userStats = {};
+                REGISTERED_USERS.forEach(name => {
+                    userStats[name] = { visits: 0, lastTime: "-" };
+                });
+
+                // ---- PROCESS DATA (today only) ----
+                data.forEach(item => {
+                    if (!item.user_name || userStats[item.user_name] === undefined) return;
+
+                    if (item.created_at) {
+                        const itemDate = item.created_at.slice(0, 10);
+                        if (itemDate !== todayStr) return;
+                    }
+
+                    userStats[item.user_name].visits++;
+                    userStats[item.user_name].lastTime = item.created_at || "-";
+                });
+
+                // ---- TOTAL VISITS TODAY ----
+                const todayVisitsCount = Object.values(userStats)
+                    .reduce((sum, u) => sum + u.visits, 0);
+
+                const totalVisitsEl = document.getElementById("totalVisits");
+                if (totalVisitsEl) totalVisitsEl.textContent = todayVisitsCount;
+
+                // ---- ACCESS LOGS TABLE ----
+                const table = document.getElementById("accessLogsTable");
+                if (table) {
+                    table.innerHTML = REGISTERED_USERS.map((user, i) => {
+                        const u = userStats[user];
+                        return `
+                            <tr>
+                                <td>${i + 1}. ${user}</td>
+                                <td>${u.visits} visits today</td>
+                                <td>${formatVisitTime(u.lastTime)}</td>
+                            </tr>
+                        `;
+                    }).join("");
+                }
+
+                // ---- PAD & BIN LEVELS (sorted to get most recent) ----
+                if (data.length > 0) {
+                    const sorted = [...data].sort((a, b) =>
+                        new Date(b.created_at) - new Date(a.created_at)
+                    );
+
+                    const latest = sorted[0];
+                    const padLevel = latest.pad_level !== undefined ? latest.pad_level : 0;
+                    const binLevel = latest.bin_level !== undefined ? latest.bin_level : 0;
+
+                    const padLevelCard = document.getElementById("padLevelCard");
+                    const binLevelCard = document.getElementById("binLevelCard");
+                    if (padLevelCard) padLevelCard.textContent = padLevel + "%";
+                    if (binLevelCard) binLevelCard.textContent = binLevel + "%";
+
+                    const padLevelText = document.getElementById("padLevelText");
+                    const binLevelText = document.getElementById("binLevelText");
+                    if (padLevelText) padLevelText.textContent = padLevel + "%";
+                    if (binLevelText) binLevelText.textContent = binLevel + "%";
+
+                    const padLevelBar = document.getElementById("padLevelBar");
+                    const binLevelBar = document.getElementById("binLevelBar");
+                    if (padLevelBar) padLevelBar.style.width = padLevel + "%";
+                    if (binLevelBar) binLevelBar.style.width = binLevel + "%";
+                }
+
+                // ---- REGISTERED USERS COUNT ----
+                const registeredUsersEl = document.getElementById("registeredUsers");
+                if (registeredUsersEl) registeredUsersEl.textContent = REGISTERED_USERS.length;
+
+                // ---- CHART ----
+                updateUsageChart(userStats);
+
+            } catch (err) {
+                console.error("Dashboard error:", err);
+            }
+        }
+
+        // =============================================
+        // SIDEBAR TOGGLE
+        // =============================================
+        function toggleSidebar() {
+            document.getElementById("sidebar").classList.toggle("active");
+        }
+
+        // =============================================
+        // USAGE CHART
+        // =============================================
+        function updateUsageChart(userStats) {
+            const ctx = document.getElementById("usageChart");
+            if (!ctx) return;
+
+            const labels = REGISTERED_USERS;
+            const dataValues = REGISTERED_USERS.map(user => userStats[user]?.visits || 0);
+
+            if (usageChart !== null) {
+                usageChart.destroy();
+                usageChart = null;
+            }
+
+            usageChart = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: "Visits Today",
+                        data: dataValues,
+                        borderColor: "#00d4ff",
+                        backgroundColor: "rgba(0,212,255,0.2)",
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: { color: "#ffffff" }
+                        }
+                    },
+                    scales: {
+                        x: { ticks: { color: "#ffffff" } },
+                        y: {
+                            ticks: { color: "#ffffff" },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // =============================================
+        // INIT
+        // =============================================
+        loadDashboardData();
+        refreshInterval = setInterval(loadDashboardData, 3000);
+
+    </script>
+
+</body>
+</html>
